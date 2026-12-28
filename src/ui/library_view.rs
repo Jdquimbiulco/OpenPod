@@ -108,12 +108,18 @@ impl TrackTable {
         top.append(&dup_btn);
         top.append(&export_btn);
 
-        // Barra inferior: carátula + detalle + contador
-        let cover = gtk::Picture::builder().width_request(64).height_request(64).content_fit(gtk::ContentFit::Cover).build();
-        cover.add_css_class("card");
+        // Barra inferior: carátula (tamaño fijo 56×56) + detalle + contador
+        let cover = gtk::Image::builder()
+            .icon_name("audio-x-generic-symbolic")
+            .pixel_size(56)
+            .width_request(56)
+            .height_request(56)
+            .overflow(gtk::Overflow::Hidden)
+            .css_classes(["card", "media-thumb"])
+            .build();
         let detail = gtk::Label::builder().xalign(0.0).hexpand(true).ellipsize(gtk::pango::EllipsizeMode::End).build();
         let count = gtk::Label::builder().css_classes(["dim-label"]).build();
-        let bottom = gtk::Box::builder().spacing(12).margin_top(6).margin_bottom(6).margin_start(8).margin_end(8).build();
+        let bottom = gtk::Box::builder().spacing(12).margin_top(6).margin_bottom(6).margin_start(10).margin_end(10).build();
         bottom.append(&cover);
         bottom.append(&detail);
         bottom.append(&count);
@@ -160,7 +166,7 @@ impl TrackTable {
             selection.connect_selection_changed(move |_, _, _| {
                 let sel = sel_fn();
                 export_btn.set_sensitive(!sel.is_empty());
-                cover.set_paintable(None::<&gdk::Paintable>);
+                cover.set_icon_name(Some("audio-x-generic-symbolic"));
                 generation.set(generation.get() + 1);
                 match sel.len() {
                     0 => detail.set_text(""),
