@@ -1,0 +1,11 @@
+[Desktop Entry]
+Name=OpenPod Manager
+Comment=Gestor de biblioteca musical para iPod Touch y dispositivos iOS en Linux
+Exec=openpod-manager
+Icon=multimedia-player
+Terminal=false
+Type=Application
+Categories=AudioVideo;Audio;Music;GTK;
+Keywords=ipod;ios;music;itunes;sync;apple;
+StartupNotify=true
+StartupWMClass=io.github.openpod.Manager

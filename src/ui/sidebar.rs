@@ -5,6 +5,7 @@ pub const PAGES: &[(&str, &str, &str)] = &[
     ("artistas", "Artistas", "system-users-symbolic"),
     ("albumes", "Álbumes", "media-optical-symbolic"),
     ("canciones", "Canciones", "audio-x-generic-symbolic"),
+    ("media", "Fotos y Videos", "camera-photo-symbolic"),
     ("transferencias", "Transferencias", "document-send-symbolic"),
     ("dispositivo", "Dispositivo", "multimedia-player-symbolic"),
 ];

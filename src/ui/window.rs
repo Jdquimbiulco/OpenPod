@@ -1,5 +1,6 @@
 use super::device_view::DeviceView;
 use super::library_view::{GroupedPage, TrackTable};
+use super::media_view::MediaView;
 use super::transfers_view::TransfersView;
 use super::{sidebar, Ctx};
 use crate::app::{self, UiMsg};
@@ -35,6 +36,7 @@ pub fn build(app: &adw::Application) {
     let artists = GroupedPage::new(ctx.clone(), false);
     let albums = GroupedPage::new(ctx.clone(), true);
     let songs = TrackTable::new(ctx.clone(), true);
+    let media = MediaView::new(ctx.clone());
     let transfers = TransfersView::new(ctx.clone());
     let device = Rc::new(DeviceView::new());
 
@@ -43,6 +45,7 @@ pub fn build(app: &adw::Application) {
     inner.add_named(&artists.widget, Some("artistas"));
     inner.add_named(&albums.widget, Some("albumes"));
     inner.add_named(&songs.widget, Some("canciones"));
+    inner.add_named(&media.widget, Some("media"));
     inner.add_named(&transfers.widget, Some("transferencias"));
     inner.add_named(&device.widget, Some("dispositivo"));
 
@@ -115,6 +118,13 @@ pub fn build(app: &adw::Application) {
         Rc::new(move || {
             let (Some(root), udid) = (ctx.mount.borrow().clone(), ctx.udid.borrow().clone()) else { return };
             let tx = tx.clone();
+            let root2 = root.clone();
+            let udid2 = udid.clone();
+            let tx_media = tx.clone();
+            std::thread::spawn(move || {
+                let mscan = crate::media::scan_media(&root2);
+                let _ = tx_media.send_blocking(UiMsg::Media(udid2, mscan));
+            });
             std::thread::spawn(move || {
                 let t2 = tx.clone();
                 let t3 = tx.clone();
@@ -160,6 +170,11 @@ pub fn build(app: &adw::Application) {
                             }
                             library.append_tracks(&batch);
                             songs.append_tracks(&batch);
+                        }
+                    }
+                    UiMsg::Media(udid, mscan) => {
+                        if *ctx.udid.borrow() == udid {
+                            media.set_scan(Some(mscan));
                         }
                     }
                     UiMsg::Library(udid, scan) => {
@@ -235,6 +250,7 @@ pub fn build(app: &adw::Application) {
                             }
                             artists.set_tracks(&[]);
                             albums.set_tracks(&[]);
+                            media.set_scan(None);
                             device.set_library(None);
                             status.set_text("");
                             header_title(&window, "");

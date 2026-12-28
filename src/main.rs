@@ -3,6 +3,7 @@ mod core;
 mod database;
 mod device;
 mod library;
+mod media;
 mod sync;
 mod ui;
 

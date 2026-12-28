@@ -95,6 +95,68 @@ pub struct LibraryScan {
     pub note: Option<String>,
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum MediaKind {
+    Photo,
+    Video,
+}
+
+#[derive(Clone, Debug)]
+pub struct MediaItem {
+    /// Ruta relativa dentro del dispositivo, p. ej. `DCIM/100APPLE/IMG_0001.JPG`.
+    pub rel_path: String,
+    pub file_name: String,
+    pub folder: String,
+    pub kind: MediaKind,
+    pub ext: String,
+    pub size: u64,
+    pub mtime: i64,
+}
+
+impl MediaItem {
+    pub fn year_month(&self) -> String {
+        format_unix_ym(self.mtime)
+    }
+
+    pub fn date_text(&self) -> String {
+        format_unix_ymd(self.mtime)
+    }
+}
+
+#[derive(Clone, Debug, Default)]
+pub struct MediaScan {
+    pub items: Vec<MediaItem>,
+    pub ignored_sidecars: usize,
+}
+
+/// Conversión ligera de timestamp Unix (UTC) a YYYY-MM-DD sin dependencias externas.
+fn unix_to_ymd(ts: i64) -> (i32, u32, u32) {
+    if ts <= 0 {
+        return (1970, 1, 1);
+    }
+    let z = ts.div_euclid(86_400) + 719_468;
+    let era = if z >= 0 { z } else { z - 146_096 } / 146_097;
+    let doe = (z - era * 146_097) as u64;
+    let yoe = (doe - doe / 1460 + doe / 36524 - doe / 146_096) / 365;
+    let y = (yoe as i64) + era * 400;
+    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
+    let mp = (5 * doy + 2) / 153;
+    let d = (doy - (153 * mp + 2) / 5 + 1) as u32;
+    let m = (if mp < 10 { mp + 3 } else { mp - 9 }) as u32;
+    let y = (y + if m <= 2 { 1 } else { 0 }) as i32;
+    (y, m, d)
+}
+
+pub fn format_unix_ym(ts: i64) -> String {
+    let (y, m, _) = unix_to_ymd(ts);
+    format!("{y:04}-{m:02}")
+}
+
+pub fn format_unix_ymd(ts: i64) -> String {
+    let (y, m, d) = unix_to_ymd(ts);
+    format!("{y:04}-{m:02}-{d:02}")
+}
+
 pub fn format_bytes(b: u64) -> String {
     const U: [&str; 5] = ["B", "KB", "MB", "GB", "TB"];
     let mut v = b as f64;

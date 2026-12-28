@@ -14,6 +14,7 @@ Aplicación de escritorio nativa para **Linux** escrita en **Rust + GTK4 + libad
 - **Exploración completa:** vistas de **Biblioteca**, **Artistas**, **Álbumes** y **Canciones**, con búsqueda instantánea, ordenamiento por columna, filtro de duplicados, selección múltiple y visualización de carátulas.
 - **Transferencia PC → iPod (app Música nativa):** añade archivos **MP3** y **M4A/AAC** (con metadatos y carátulas incrustadas) directamente a la app **Música** nativa de iOS mediante el protocolo oficial **Apple AirTraffic (`com.apple.atc`) + AFC Airlock** en modo **Delta Sync**, conservando intactas todas las canciones existentes.
 - **Exportación iPod → PC:** respalda canciones seleccionadas del dispositivo hacia tu ordenador con barra de progreso, cancelación segura y verificación de tamaño y hash **SHA-256**.
+- **Fotos y Videos (`DCIM`):** galería con miniaturas en caché (incluyendo videos vía `ffmpegthumbnailer`/`ffmpeg`), filtro por **Todo / Fotos / Videos**, ocultación automática de archivos auxiliares (`.AAE`, `.THM`, `.MISC`) y exportación al PC verificada con **SHA-256** (con opción de organizar en `Fotos/AAAA-MM` y `Videos/AAAA-MM`).
 - **Ligero y nativo:** sin Electron ni servidores web locales; interfaz nativa GTK4 + libadwaita responsiva durante todas las operaciones.
 
 ---
@@ -39,7 +40,7 @@ Necesitas **Rust** (1.85+) y las bibliotecas de desarrollo de GTK4, libadwaita, 
 
 ### Arch Linux / Omarchy
 ```bash
-sudo pacman -S gtk4 libadwaita libimobiledevice usbmuxd gvfs-afc sqlite pkgconf base-devel
+sudo pacman -S gtk4 libadwaita libimobiledevice usbmuxd gvfs-afc sqlite pkgconf base-devel ffmpegthumbnailer
 ```
 
 ### Ubuntu / Debian
@@ -105,6 +106,7 @@ src/
 ├── core/models.rs          # Modelos de dispositivo y canciones
 ├── device/                 # Detección (usbmuxd/libimobiledevice), montaje GVFS/AFC y adaptador
 ├── library/                # Lectura de MediaLibrary.sqlitedb, etiquetas (lofty) y caché
+├── media/                  # Escaneo de DCIM (fotos/videos), miniaturas en caché y exportación SHA-256
 ├── sync/
 │   ├── atc.rs              # Motor oficial Apple AirTraffic (com.apple.atc) + firma Grappa (.cig)
 │   ├── transfer.rs         # Exportación verificada iPod → PC

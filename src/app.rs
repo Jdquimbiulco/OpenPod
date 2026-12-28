@@ -1,6 +1,6 @@
 //! Mensajes entre hilos de trabajo y la interfaz + monitor de dispositivos (Módulo A).
 
-use crate::core::models::{DeviceState, LibraryScan};
+use crate::core::models::{DeviceState, LibraryScan, MediaScan};
 use crate::device::{connection, detection};
 use crate::sync::OpEvent;
 use async_channel::Sender;
@@ -11,6 +11,7 @@ pub enum UiMsg {
     Device(DeviceState),
     ScanProgress(usize, usize),
     Library(String, LibraryScan),
+    Media(String, MediaScan),
     Tracks(String, Vec<crate::core::models::Track>),
     Op(OpEvent),
     RefreshLibrary,
