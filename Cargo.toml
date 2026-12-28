@@ -1,0 +1,40 @@
+[package]
+name = "openpod-manager"
+version = "0.1.0"
+edition = "2021"
+description = "Gestor de biblioteca musical para iPod Touch antiguos (iOS 9) en Linux"
+license = "GPL-3.0-or-later"
+repository = "https://github.com/Jdquimbiulco/OpenPod"
+readme = "README.md"
+
+[[bin]]
+name = "openpod-manager"
+path = "src/main.rs"
+
+[dependencies]
+gtk = { package = "gtk4", version = "0.9", features = ["v4_10"] }
+adw = { package = "libadwaita", version = "0.7", features = ["v1_4"] }
+async-channel = "2"
+rusqlite = "0.32"
+lofty = "0.22"
+sha2 = "0.10"
+sha1 = "0.10"
+hmac = "0.12"
+aes = "0.8"
+cbc = "0.1"
+plist = "1.8"
+idevice = { version = "0.1.68", default-features = false, features = ["usbmuxd", "ring", "afc"] }
+tokio = { version = "1", features = ["rt", "io-util", "time", "net"] }
+anyhow = "1"
+thiserror = "1"
+dirs = "5"
+log = "0.4"
+env_logger = "0.11"
+
+[dev-dependencies]
+tempfile = "3"
+
+[profile.release]
+lto = "thin"
+opt-level = 3
+strip = true
