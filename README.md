@@ -10,6 +10,10 @@
 
 **English** · [Español](README.es.md)
 
+<br>
+
+<img src="docs/screenshots/library.png" alt="OpenPod Manager" width="680">
+
 </div>
 
 ---
@@ -60,40 +64,44 @@ Managing an older iPod Touch or iOS device on Linux usually means fighting with 
 
 ## Installation
 
-### 1. System Dependencies
+### Quick Install (No Rust Required — Linux `x86_64`)
+
+1. Install runtime libraries for your distribution:
 
 **Arch Linux / Omarchy**
 ```bash
-sudo pacman -S gtk4 libadwaita libimobiledevice usbmuxd gvfs-afc sqlite pkgconf base-devel ffmpegthumbnailer
+sudo pacman -S gtk4 libadwaita libimobiledevice usbmuxd gvfs-afc ffmpegthumbnailer
 ```
 
 **Ubuntu / Debian**
 ```bash
-sudo apt install libgtk-4-dev libadwaita-1-dev libsqlite3-dev libimobiledevice-utils usbmuxd gvfs-backends pkg-config build-essential ffmpegthumbnailer
+sudo apt install libgtk-4-1 libadwaita-1-0 libimobiledevice-utils usbmuxd gvfs-backends ffmpegthumbnailer
 ```
 
 **Fedora**
 ```bash
-sudo dnf install gtk4-devel libadwaita-devel sqlite-devel libimobiledevice-utils usbmuxd gvfs-afc pkgconf-pkg-config gcc ffmpegthumbnailer
+sudo dnf install gtk4 libadwaita libimobiledevice-utils usbmuxd gvfs-afc ffmpegthumbnailer
+```
+
+2. Download and install the prebuilt binary + desktop launcher:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/Jdquimbiulco/OpenPod/main/install.sh | bash
 ```
 
 *(Ensure `usbmuxd` is running when connecting your device.)*
 
-### 2. Build & Install
+### Build from Source (Developers)
 
-Requires **Rust 1.85+**.
+Requires **Rust 1.85+** and development headers (`libgtk-4-dev`, `libadwaita-1-dev`, `libsqlite3-dev`, `pkg-config`).
 
 ```bash
 git clone https://github.com/Jdquimbiulco/OpenPod.git
 cd OpenPod
 cargo build --release
-
-# Install locally (binary + desktop launcher entry)
 install -Dm755 target/release/openpod-manager ~/.local/bin/openpod-manager
 install -Dm644 data/io.github.openpod.Manager.desktop ~/.local/share/applications/io.github.openpod.Manager.desktop
 ```
-
-Launch **OpenPod Manager** from your app launcher or run `openpod-manager` in a terminal.
 
 ---
 

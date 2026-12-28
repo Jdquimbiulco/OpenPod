@@ -10,6 +10,10 @@
 
 [English](README.md) · **Español**
 
+<br>
+
+<img src="docs/screenshots/library.png" alt="OpenPod Manager" width="680">
+
 </div>
 
 ---
@@ -60,40 +64,44 @@ Gestionar un iPod Touch o dispositivo iOS antiguo en Linux suele implicar máqui
 
 ## Instalación
 
-### 1. Dependencias del sistema
+### Instalación rápida (Sin instalar Rust — Linux `x86_64`)
+
+1. Instala las librerías de ejecución de tu distribución:
 
 **Arch Linux / Omarchy**
 ```bash
-sudo pacman -S gtk4 libadwaita libimobiledevice usbmuxd gvfs-afc sqlite pkgconf base-devel ffmpegthumbnailer
+sudo pacman -S gtk4 libadwaita libimobiledevice usbmuxd gvfs-afc ffmpegthumbnailer
 ```
 
 **Ubuntu / Debian**
 ```bash
-sudo apt install libgtk-4-dev libadwaita-1-dev libsqlite3-dev libimobiledevice-utils usbmuxd gvfs-backends pkg-config build-essential ffmpegthumbnailer
+sudo apt install libgtk-4-1 libadwaita-1-0 libimobiledevice-utils usbmuxd gvfs-backends ffmpegthumbnailer
 ```
 
 **Fedora**
 ```bash
-sudo dnf install gtk4-devel libadwaita-devel sqlite-devel libimobiledevice-utils usbmuxd gvfs-afc pkgconf-pkg-config gcc ffmpegthumbnailer
+sudo dnf install gtk4 libadwaita libimobiledevice-utils usbmuxd gvfs-afc ffmpegthumbnailer
 ```
 
-*(Asegúrate de que `usbmuxd` esté activo al conectar el dispositivo).*
+2. Descarga e instala el binario precompilado + acceso en el lanzador de aplicaciones:
 
-### 2. Compilar e instalar
+```bash
+curl -fsSL https://raw.githubusercontent.com/Jdquimbiulco/OpenPod/main/install.sh | bash
+```
 
-Requiere **Rust 1.85+**.
+*(Asegúrate de que `usbmuxd` esté activo al conectar tu dispositivo).*
+
+### Compilar desde el código fuente (Desarrolladores)
+
+Requiere **Rust 1.85+** y cabeceras de desarrollo (`libgtk-4-dev`, `libadwaita-1-dev`, `libsqlite3-dev`, `pkg-config`).
 
 ```bash
 git clone https://github.com/Jdquimbiulco/OpenPod.git
 cd OpenPod
 cargo build --release
-
-# Instalar localmente (binario + acceso en el lanzador de aplicaciones)
 install -Dm755 target/release/openpod-manager ~/.local/bin/openpod-manager
 install -Dm644 data/io.github.openpod.Manager.desktop ~/.local/share/applications/io.github.openpod.Manager.desktop
 ```
-
-Abre **OpenPod Manager** desde tu lanzador de aplicaciones o ejecuta `openpod-manager` en una terminal.
 
 ---
 
