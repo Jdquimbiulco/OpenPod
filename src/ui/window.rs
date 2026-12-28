@@ -6,14 +6,171 @@ use super::{sidebar, Ctx};
 use crate::app::{self, UiMsg};
 use crate::core::models::{DeviceState, LibraryScan};
 use crate::device::detection;
+use crate::sync::OpEvent;
 use adw::prelude::*;
-use gtk::glib;
+use gtk::{gdk, glib};
 use std::cell::{Cell, RefCell};
+use std::f64::consts::PI;
 use std::rc::Rc;
 use std::sync::atomic::AtomicBool;
 use std::sync::Arc;
 
+const APP_CSS: &str = "
+.media-card {
+    border-radius: 10px;
+}
+.media-thumb {
+    border-radius: 8px;
+}
+.media-thumb-bg {
+    background-color: alpha(@window_fg_color, 0.08);
+}
+.media-badge {
+    background-color: rgba(0, 0, 0, 0.72);
+    color: #ffffff;
+    border-radius: 6px;
+    padding: 2px 6px;
+    font-size: 11px;
+    font-weight: 700;
+}
+.progress-pill {
+    padding: 2px 10px;
+    border-radius: 999px;
+}
+";
+
+fn install_css() {
+    let provider = gtk::CssProvider::new();
+    provider.load_from_data(APP_CSS);
+    if let Some(display) = gdk::Display::default() {
+        gtk::style_context_add_provider_for_display(
+            &display,
+            &provider,
+            gtk::STYLE_PROVIDER_PRIORITY_APPLICATION,
+        );
+    }
+}
+
+/// Indicador circular de progreso global visible en la barra superior durante cualquier transferencia.
+struct GlobalProgress {
+    button: gtk::Button,
+    ring: gtk::DrawingArea,
+    label: gtk::Label,
+    fraction: Rc<Cell<f64>>,
+    total_bytes: Cell<u64>,
+    total_files: Cell<usize>,
+    done_files: Cell<usize>,
+}
+
+impl GlobalProgress {
+    fn new() -> Self {
+        let fraction = Rc::new(Cell::new(0.0f64));
+        let ring = gtk::DrawingArea::builder()
+            .content_width(22)
+            .content_height(22)
+            .valign(gtk::Align::Center)
+            .build();
+        {
+            let frac = fraction.clone();
+            ring.set_draw_func(move |_, cr, w, h| {
+                let cx = w as f64 / 2.0;
+                let cy = h as f64 / 2.0;
+                let r = (w.min(h) as f64 / 2.0) - 2.5;
+                let f = frac.get().clamp(0.0, 1.0);
+
+                // Pista de fondo
+                cr.set_line_width(2.8);
+                cr.set_source_rgba(0.6, 0.6, 0.65, 0.30);
+                cr.arc(cx, cy, r, 0.0, 2.0 * PI);
+                let _ = cr.stroke();
+
+                // Arco de progreso (empieza arriba, -PI/2)
+                if f > 0.001 {
+                    cr.set_source_rgba(0.21, 0.52, 0.89, 1.0);
+                    cr.arc(cx, cy, r, -PI / 2.0, -PI / 2.0 + 2.0 * PI * f);
+                    let _ = cr.stroke();
+                }
+            });
+        }
+
+        let label = gtk::Label::builder()
+            .css_classes(["caption-heading", "numeric"])
+            .label("0%")
+            .build();
+        let box_inner = gtk::Box::builder().spacing(7).build();
+        box_inner.append(&ring);
+        box_inner.append(&label);
+
+        let button = gtk::Button::builder()
+            .child(&box_inner)
+            .css_classes(["flat", "progress-pill"])
+            .tooltip_text("Transferencia en curso — clic para ver detalles o cancelar")
+            .visible(false)
+            .build();
+
+        Self {
+            button,
+            ring,
+            label,
+            fraction,
+            total_bytes: Cell::new(0),
+            total_files: Cell::new(0),
+            done_files: Cell::new(0),
+        }
+    }
+
+    fn update(&self, ev: &OpEvent) {
+        match ev {
+            OpEvent::Start { names, total_bytes, .. } => {
+                self.total_bytes.set(*total_bytes);
+                self.total_files.set(names.len());
+                self.done_files.set(0);
+                self.fraction.set(0.0);
+                self.label.set_text(&format!("0% · 0/{}", names.len()));
+                self.button.set_visible(true);
+                self.ring.queue_draw();
+            }
+            OpEvent::FileProgress { total_done, .. } => {
+                let tb = self.total_bytes.get();
+                let f = if tb > 0 {
+                    (*total_done as f64 / tb as f64).clamp(0.0, 1.0)
+                } else {
+                    0.0
+                };
+                self.fraction.set(f);
+                self.label.set_text(&format!(
+                    "{:.0}% · {}/{}",
+                    f * 100.0,
+                    self.done_files.get(),
+                    self.total_files.get()
+                ));
+                self.ring.queue_draw();
+            }
+            OpEvent::FileDone { .. } => {
+                let d = self.done_files.get() + 1;
+                self.done_files.set(d);
+                let tf = self.total_files.get().max(1);
+                if self.total_bytes.get() == 0 {
+                    self.fraction.set((d as f64 / tf as f64).clamp(0.0, 1.0));
+                }
+                self.label.set_text(&format!(
+                    "{:.0}% · {d}/{}",
+                    self.fraction.get() * 100.0,
+                    self.total_files.get()
+                ));
+                self.ring.queue_draw();
+            }
+            OpEvent::Finished { .. } => {
+                self.fraction.set(1.0);
+                self.ring.queue_draw();
+                self.button.set_visible(false);
+            }
+        }
+    }
+}
+
 pub fn build(app: &adw::Application) {
+    install_css();
     let window = adw::ApplicationWindow::builder()
         .application(app)
         .title("OpenPod Manager")
@@ -74,7 +231,9 @@ pub fn build(app: &adw::Application) {
 
     let header = adw::HeaderBar::new();
     let status = gtk::Label::builder().css_classes(["dim-label"]).build();
+    let global_prog = Rc::new(GlobalProgress::new());
     header.pack_end(&status);
+    header.pack_end(&global_prog.button);
     let tv = adw::ToolbarView::new();
     tv.add_top_bar(&header);
     tv.set_content(Some(&body));
@@ -102,6 +261,14 @@ pub fn build(app: &adw::Application) {
         side.connect_row_selected(move |_, _| r());
     }
     sidebar::select(&side, "biblioteca");
+
+    {
+        let (side, r) = (side.clone(), refresh.clone());
+        global_prog.button.connect_clicked(move |_| {
+            sidebar::select(&side, "transferencias");
+            r();
+        });
+    }
 
     // Soltar archivos en cualquier punto de la ventana → Transferencias
     {
@@ -156,7 +323,10 @@ pub fn build(app: &adw::Application) {
             while let Ok(msg) = rx.recv().await {
                 match msg {
                     UiMsg::Toast(s) => toasts.add_toast(adw::Toast::new(&s)),
-                    UiMsg::Op(ev) => transfers.handle(ev),
+                    UiMsg::Op(ev) => {
+                        global_prog.update(&ev);
+                        transfers.handle(ev);
+                    }
                     UiMsg::RefreshLibrary => {
                         status.set_text("Actualizando biblioteca…");
                         start_scan();
